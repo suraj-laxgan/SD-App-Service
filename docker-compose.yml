@@ -1,0 +1,52 @@
+# version: '3.8'  # Compose file version
+
+services:
+
+  # ---------------- APP SERVICE ----------------
+  app:
+    # build: app-service   # Build image using Dockerfile in this folder
+    build: .   # use current folder ( Laravel project)
+    container_name: app_service  # Custom name for container (used in CLI)
+
+    volumes:  
+      - .:/var/www
+      # Bind mount:
+      # Sync your local code with container
+      # So changes reflect instantly (no rebuild needed)
+
+    ports:
+      - "8005:8000"
+      # Map port:
+      # localhost:8005 → container:8000
+
+    networks:
+      - microservices-net  # connect to shared infra
+
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ---------------- APP WORKER SERVICE ----------------
+  #  WORKER CONTAINER
+  app_worker:
+    build: .
+    container_name: app_worker
+
+    command: php artisan queue:work
+    # runs queue worker continuously
+
+    volumes:
+      - .:/var/www
+
+    networks:
+      - microservices-net
+
+    depends_on:
+      - app   # start after app
+
+
+networks:
+  microservices-net:
+    external: true   # use existing network
